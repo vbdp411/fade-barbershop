@@ -1,0 +1,288 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+/* ==========================================================================
+   FADE / "Pole Position": design tokens
+   Raw values live here once; tailwind.config.ts maps utilities onto them,
+   GSAP and inline SVG read them via var().
+   ========================================================================== */
+
+:root {
+  /* Palette */
+  --c-chalk: #f4f1ea; /* background: warm paper, softer than pure white */
+  --c-chalk-deep: #e9e3d6; /* quiet surfaces, disabled days */
+  --c-navy: #16213e; /* ink: 14.1:1 on chalk */
+  --c-navy-muted: #4a5370; /* secondary text: 6.7:1 on chalk */
+  --c-red: #d7332a; /* CTA fill (white text 4.8:1); on chalk 4.2:1, so large type only */
+  --c-red-ink: #b3261e; /* red for small text: 5.8:1 on chalk */
+  --c-sky: #a9c8e8; /* selected slot, highlights */
+  --c-jet: #111111; /* footer, dark bands */
+
+  /* Motion: snappy, mechanical. GSAP mirrors these (power4.out ≈ snap). */
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-snap: cubic-bezier(0.76, 0, 0.24, 1);
+  --dur-fast: 160ms;
+  --dur-base: 320ms;
+  --dur-slow: 640ms;
+
+  /* Barber-pole stripe: the brand's one graphic device */
+  --stripe-angle: -45deg;
+  --stripe-size: 28px;
+
+  --header-h: 4rem;
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  html {
+    background: var(--c-chalk);
+    color: var(--c-navy);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: var(--header-h);
+  }
+
+  body {
+    @apply font-sans antialiased;
+    font-size: 1.0625rem; /* 17px: comfortable on 375px phones */
+    line-height: 1.55;
+    font-feature-settings: "tnum" 1; /* prices and times line up in columns */
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display uppercase;
+    font-weight: 400; /* Anton ships a single heavy weight */
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--c-sky);
+    color: var(--c-navy);
+  }
+
+  /* Visible focus everywhere, keyboard only. Navy on light, sky on dark. */
+  :focus-visible {
+    outline: 3px solid var(--c-navy);
+    outline-offset: 3px;
+  }
+  .on-dark :focus-visible,
+  [data-theme="dark"] :focus-visible {
+    outline-color: var(--c-sky);
+  }
+
+  /* Lenis smooth scrolling */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+}
+
+/* ==========================================================================
+   Components
+   ========================================================================== */
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-page px-gutter;
+  }
+
+  .eyebrow {
+    @apply font-sans text-eyebrow font-semibold uppercase;
+  }
+
+  /* Buttons: square, 2px ink border, hard shadow that "presses" on click. */
+  .btn {
+    @apply inline-flex min-h-tap items-center justify-center gap-2 border-rule border-navy px-6 py-3
+      font-sans text-base font-bold uppercase tracking-wide
+      transition-[transform,box-shadow] duration-fast ease-snap;
+  }
+  .btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+  .btn-primary {
+    @apply bg-pole text-white shadow-poster;
+  }
+  .btn-primary:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 0 var(--c-navy);
+  }
+  .btn-ghost {
+    @apply bg-transparent text-navy;
+  }
+  .btn-ghost:hover {
+    @apply bg-navy text-chalk;
+  }
+
+  /* Form fields */
+  .field-label {
+    @apply mb-2 block text-sm font-semibold uppercase tracking-wider text-navy;
+  }
+  .field-input {
+    @apply min-h-tap w-full border-rule border-navy bg-white px-4 py-3 text-base text-navy
+      placeholder:text-navy-muted;
+  }
+  .field-input[aria-invalid="true"] {
+    @apply border-pole-ink;
+  }
+  .field-error {
+    @apply mt-2 text-sm font-semibold text-pole-ink;
+  }
+
+  /* Cards: poster tiles */
+  .card {
+    @apply border-rule border-navy bg-chalk;
+  }
+
+  /* Time slot chip: selected = sky fill + hard shadow (not color alone). */
+  .slot {
+    @apply min-h-tap border-rule border-navy bg-chalk px-3 py-2 text-center font-semibold
+      transition-[transform,background-color] duration-fast ease-snap;
+  }
+  .slot:hover {
+    transform: translateY(-2px);
+  }
+  .slot[aria-pressed="true"],
+  .slot[aria-checked="true"] {
+    @apply bg-sky shadow-poster-sm;
+  }
+  .slot:disabled {
+    @apply cursor-not-allowed border-chalk-deep bg-chalk-deep text-navy-muted line-through;
+  }
+}
+
+/* ==========================================================================
+   Utilities
+   ========================================================================== */
+
+@layer utilities {
+  /* Barber-pole stripes. Animate via transform on an oversized child,
+     never via background-position (keeps us on the compositor). */
+  .bg-pole-stripes {
+    background-image: repeating-linear-gradient(
+      var(--stripe-angle),
+      var(--c-red) 0 var(--stripe-size),
+      var(--c-chalk) var(--stripe-size) calc(var(--stripe-size) * 2),
+      var(--c-navy) calc(var(--stripe-size) * 2) calc(var(--stripe-size) * 3),
+      var(--c-chalk) calc(var(--stripe-size) * 3) calc(var(--stripe-size) * 4)
+    );
+  }
+
+  /* Thin diagonal hatch: "taken, but not by a real customer" (admin demo filler, days off). */
+  .bg-hatch {
+    background-color: var(--c-chalk);
+    background-image: repeating-linear-gradient(
+      var(--stripe-angle),
+      color-mix(in srgb, var(--c-navy) 14%, transparent) 0 2px,
+      transparent 2px 9px
+    );
+  }
+
+  /* Outline type. Stroke color must be explicit: currentColor would be transparent. */
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 2px var(--c-chalk);
+  }
+  .text-outline-navy {
+    color: transparent;
+    -webkit-text-stroke: 2px var(--c-navy);
+  }
+
+  .will-transform {
+    will-change: transform;
+  }
+
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+}
+
+/* ==========================================================================
+   Motion safety
+   - Content is NEVER hidden by CSS. Scroll reveals hide elements only from
+     JS, right before GSAP animates them in. If scripts fail, everything is
+     visible.
+   - prefers-reduced-motion: kill transitions, marquees and transforms.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   CSS-only loops & intro (run without JS, transform/opacity only)
+   ========================================================================== */
+
+/* Barber pole: shift stripes by exactly one period, forever. */
+.pole-stripes {
+  animation: pole-spin 2.4s linear infinite;
+}
+@keyframes pole-spin {
+  to {
+    transform: translateY(-80px);
+  }
+}
+
+.badge-spin {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: badge-spin 22s linear infinite;
+}
+@keyframes badge-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Hero headline: each line slides up out of its own mask, line by line.
+   Pure CSS so the LCP text never waits for JavaScript. */
+.line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.04em;
+}
+.line-mask > span {
+  display: block;
+  animation: line-up 0.9s var(--ease-snap) both;
+  animation-delay: calc(var(--line, 0) * 110ms + 80ms);
+}
+@keyframes line-up {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.8s var(--ease-snap) both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
